@@ -1,10 +1,11 @@
 /* Case Rehearsal service worker — cache-first, fully offline.
    Keep VERSION in sync with the VERSION constant in index.html. */
 const PREFIX = 'rehearse-';   // this app's own caches only — never clear other apps' caches (shared origin)
-const VERSION = PREFIX + '2026-12-17-1';
+const VERSION = PREFIX + '2026-12-23-1';
 const CACHE = VERSION;
 const ASSETS = [
   'js/offline.js',
+  'js/display.js',
   'offline-files.json',
   './',
   'index.html',

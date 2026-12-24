@@ -12,6 +12,7 @@ A small offline web app (PWA) for rehearsing a psychiatry case presentation and 
 - **Notes / script:** every section with its notes. Use A− / A+ to change the text size.
 - **Key numbers:** labs, doses, dates and scores as compact cards.
 - **Search:** searches questions, answers, tips, speaker notes and key numbers.
+- **How to Use** (bottom of every screen, `#/how-to-use`): short guides to each part of the app, with a guided tour on the real screens. The words and steps are in `data/howto.js`; `js/tour.js` is the shared engine and is the same file in every app.
 - Light, dark or automatic theme. Back and forward buttons. Works offline after the first visit.
 
 Add it to the iPhone or iPad Home Screen with Safari's **Share → Add to Home Screen**.

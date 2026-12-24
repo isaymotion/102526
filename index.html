@@ -345,6 +345,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 .credit .logo { display: block; margin: 0 auto 8px; border-radius: 14px; }
 .credit p { margin: 2px 0; }
 .credit a { color: var(--muted); }
+.credit .credit-help { margin: 0 0 6px; font-size: 1rem; }
+.credit .credit-help a { display: inline-block; padding: 10px 14px; font-weight: 700; color: var(--accent); }
+/* How to Use (js/tour.js): this app's colours under the names the shared tour expects */
+.hw-page, .hw-layer, .hw-offer { --ink: var(--text); --ink-2: var(--muted); --ink-3: var(--muted); --rule: var(--border); --tint: var(--accent-soft); --accent-ink: var(--accent-text); --focus: var(--accent); }
+@media (max-width: 767px) { .hw-offer { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px) !important; } }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); z-index: 50; background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 12px; box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); }
 .toast[hidden] { display: none; }
@@ -418,6 +423,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
       <section class="view" data-view="numbers" hidden></section>
       <section class="view" data-view="search" hidden></section>
       <section class="view" data-view="load" hidden></section>
+      <section class="view" data-view="how-to-use" hidden></section>
       <div id="credit"></div>
     </main>
   </div>
@@ -426,10 +432,12 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 <div id="live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
+<script src="data/howto.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/display.js"></script>
 <script>
 'use strict';
-const VERSION = 'rehearse-2026-12-23-1'; // keep in sync with sw.js
+const VERSION = 'rehearse-2026-12-24-1'; // keep in sync with sw.js
 
 /* ---------------- Storage (always wrapped) ---------------- */
 const K = { caseData: 'rehearse:v1:case', progress: 'rehearse:v1:progress', theme: 'rehearse:v1:theme', prefs: 'rehearse:v1:prefs', navmax: 'rehearse:v1:navmax' };
@@ -596,11 +604,11 @@ function fsCtl() {
 DisplaySheet.init({ button: $('#btn-theme'), prefix: 'rehearse:v1:', sizes: false, extra: fsCtl, modes: [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']], getTheme: getTheme, setTheme: setTheme });
 
 /* ---------------- Credit footer ---------------- */
-$('#credit').outerHTML = '<footer class="credit"><img class="logo" src="icon-192.png" alt="Case Rehearsal app icon" width="56" height="56"><p>Web app developed in 2026 by Isabella Navarro, MD.</p><p>Latest version ' + VERSION + '.</p><p><a href="mailto:isaymotion@gmail.com">isaymotion@gmail.com</a></p></footer>';
+$('#credit').outerHTML = '<footer class="credit"><img class="logo" src="icon-192.png" alt="Case Rehearsal app icon" width="56" height="56"><p class="credit-help"><a href="#/how-to-use">How to Use</a></p><p>Web app developed in 2026 by Isabella Navarro, MD.</p><p>Latest version ' + VERSION + '.</p><p><a href="mailto:isaymotion@gmail.com">isaymotion@gmail.com</a></p></footer>';
 
 /* ---------------- Routing with back/forward tracking ---------------- */
-const ROUTES = ['cards', 'grill', 'timer', 'notes', 'numbers', 'search', 'load'];
-const TITLES = { cards: 'Flashcards', grill: 'Grill mode', timer: 'Presentation timer', notes: 'Notes / script', numbers: 'Key numbers', search: 'Search', load: 'Case & settings' };
+const ROUTES = ['cards', 'grill', 'timer', 'notes', 'numbers', 'search', 'load', 'how-to-use'];
+const TITLES = { cards: 'Flashcards', grill: 'Grill mode', timer: 'Presentation timer', notes: 'Notes / script', numbers: 'Key numbers', search: 'Search', load: 'Case & settings', 'how-to-use': 'How to Use' };
 const NEEDS_CASE = ['cards', 'grill', 'timer', 'notes', 'numbers', 'search'];
 let route = { r: '', params: new URLSearchParams() };
 let navIdx = 0, navMax = 0;
@@ -642,6 +650,8 @@ $('#btn-fwd').addEventListener('click', (e) => { e.preventDefault(); if (navIdx 
 
 function render() {
   route = parseHash();
+  /* The plain address keeps its place and shows the first screen: the How to Use tour starts from there. */
+  if (!route.r && /^(#\/?)?$/.test(location.hash)) route.r = CASE ? 'cards' : 'load';
   if (!route.r) { replaceRoute(CASE ? 'cards' : 'load'); route = parseHash(); }
   if (!CASE && NEEDS_CASE.includes(route.r)) { replaceRoute('load'); route = parseHash(); }
   const r = route.r;
@@ -650,13 +660,16 @@ function render() {
   $$('#nav a[data-route]').forEach((a) => { if (a.dataset.route === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#htitle').textContent = TITLES[r] || 'Case Rehearsal';
   updateNavBtns();
-  const fn = { cards: renderCards, grill: renderGrill, timer: renderTimer, notes: renderNotes, numbers: renderNumbers, search: renderSearch, load: renderLoad }[r];
+  const fn = { cards: renderCards, grill: renderGrill, timer: renderTimer, notes: renderNotes, numbers: renderNumbers, search: renderSearch, load: renderLoad, 'how-to-use': renderHowTo }[r];
   const prevView = render.last;
   render.last = r;
   fn();
   if (prevView !== r && !(r === 'notes' && route.params.get('id'))) window.scrollTo(0, 0);
   if (r !== 'search') { const hs = $('#hsearch'); if (document.activeElement !== hs) hs.value = ''; }
 }
+
+/* ---------------- How to Use (words in data/howto.js, engine in js/tour.js) ---------------- */
+function renderHowTo() { $('[data-view="how-to-use"]').innerHTML = window.HowTo ? HowTo.page(location.hash.split('/')[2]) : ''; }
 
 /* ---------------- Flashcards (simple Leitner) ---------------- */
 const cardsSt = { cat: 'All', id: null, revealed: false, listOpen: false };
@@ -968,7 +981,7 @@ function renderLoad() {
     const n = { new: 0, rev: 0, got: 0 }; CASE.qa.forEach((q) => { n[stat(q.id)]++; });
     html += '<div class="card"><h2>Progress</h2><div class="counts" style="margin-bottom:12px"><span class="count new">New ' + n.new + '</span><span class="count rev">Review ' + n.rev + '</span><span class="count got">Got it ' + n.got + '</span></div><button type="button" class="btn danger" data-action="reset-progress">Reset progress</button><p class="sub" style="margin-top:8px">Clears flashcard boxes and presentation timer times.</p></div>';
   }
-  html += '<div class="card' + (CASE ? '' : ' wide') + '"><h2>About</h2><p>Case Rehearsal helps you practise a case presentation: flashcards for likely questions, timed mock grilling, a section-by-section presentation timer with speaker notes, and your key numbers at a glance.</p><p class="sub">Works offline after the first visit. Add it to your Home Screen from the Share menu. Version ' + esc(VERSION) + '.</p></div>';
+  html += '<div class="card' + (CASE ? '' : ' wide') + '"><h2>About</h2><p>Case Rehearsal helps you practise a case presentation: flashcards for likely questions, timed mock grilling, a section-by-section presentation timer with speaker notes, and your key numbers at a glance.</p><p><a href="#/how-to-use">How to Use</a> has short guides and a tour.</p><p class="sub">Works offline after the first visit. Add it to your Home Screen from the Share menu. Version ' + esc(VERSION) + '.</p></div>';
   html += '</div>';
   v.innerHTML = html;
 }
